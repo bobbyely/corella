@@ -622,6 +622,20 @@ const Message = memo(function Message({
       );
     case "thought":
       return <div className="msg msg-thought">{row.text}</div>;
+    case "subagent":
+      return (
+        <details className="tool">
+          <summary>
+            <span className="tool-kind">
+              <Icon name="chevRight" size={15} />
+            </span>
+            <span className="tool-title">Subagent report</span>
+          </summary>
+          <div className="tool-body msg-agent">
+            <MarkdownBody>{row.text}</MarkdownBody>
+          </div>
+        </details>
+      );
     case "tool":
       return <ToolCard row={row} />;
     case "permission":

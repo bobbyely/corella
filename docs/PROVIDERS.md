@@ -117,7 +117,8 @@ auth method on the setup page.
 It usually does not, and reaching for a special case is normally a sign the
 data-driven path was not read carefully. But agents do ship extensions —
 `_kiro.dev/commands/options` is one, and `_kiro.dev/metadata` (context usage,
-in place of `usage_update`) is another.
+in place of `usage_update`) is another. `_meta.kiro.agentSubtaskId` on a
+message chunk marks a subagent's text, which is shown as a step, not the reply.
 
 The rules for those:
 

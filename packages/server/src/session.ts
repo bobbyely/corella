@@ -24,6 +24,7 @@ import {
   type StartOptions,
   type SessionRecord,
   type SessionSummary,
+  isSubagentText,
 } from "@corella/shared";
 import { clientInfo, resolveProvider, spawnAgent, type AgentProcess } from "./agentProcess.js";
 import { normaliseConfigOptions } from "./configOptions.js";
@@ -905,7 +906,9 @@ export class Session {
     if (this.replaying) return; // history we already have
     const u = update as { sessionUpdate?: string; content?: { type?: string; text?: string } };
 
-    if (u.sessionUpdate === "agent_message_chunk" && u.content?.type === "text") {
+    // A subagent's chunks fall through to the generic pass-through below, so
+    // they never merge into the agent's own answer.
+    if (u.sessionUpdate === "agent_message_chunk" && u.content?.type === "text" && !isSubagentText(update)) {
       this.bufferText(u.content.text ?? "");
       return;
     }

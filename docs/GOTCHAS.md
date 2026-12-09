@@ -62,6 +62,11 @@ bug from the next person, who has no reason to know.
 - **`session/load` returns `modes` and `configOptions` too**, exactly as
   `session/new` does. Discarding its response leaves a resumed conversation
   with no pickers at all.
+- **A subagent's words arrive as the agent's own.** Kiro streams what a
+  subagent writes back to its parent as plain `agent_message_chunk`s, marked
+  only by `_meta.kiro.agentSubtaskId`. Merged into `agent_text`, the report
+  (often tagged, `<result><answer>…`) reads as the reply. Those chunks are kept
+  as `agent_update`s and shown as a folded "Subagent report" step.
 
 ## Spawning agents
 

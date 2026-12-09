@@ -20,6 +20,27 @@ describe("buildRows", () => {
     assert.equal(rows[0]!.kind === "agent" && rows[0]!.text, "PROBE_OK");
   });
 
+  it("keeps a subagent's report out of the answer", () => {
+    const sub = (text: string, seq: number) =>
+      ev(
+        {
+          type: "agent_update",
+          update: {
+            sessionUpdate: "agent_message_chunk",
+            content: { type: "text", text },
+            _meta: { kiro: { agentSubtaskId: "a5d0" } },
+          },
+        } as never,
+        seq,
+      );
+    const rows = buildRows([sub("<result>", 1), sub("9</result>", 2), ev({ type: "agent_text", text: "There are 9." } as never, 3)]);
+    assert.deepEqual(
+      rows.map((r) => r.kind),
+      ["subagent", "agent"],
+    );
+    assert.equal(rows[0]!.kind === "subagent" && rows[0]!.text, "<result>9</result>");
+  });
+
   it("folds a tool call and all its updates into one row", () => {
     const rows = buildRows([
       tool(1, "a", "pending"),
