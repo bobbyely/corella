@@ -197,6 +197,17 @@ export interface SessionUsage {
   credits?: number;
 }
 
+/**
+ * True for a text chunk a subagent wrote, not the agent the user is talking
+ * to. Kiro streams a subagent's report to its parent (often tagged, such as
+ * `<result><answer>`) as ordinary message chunks, marked only in `_meta`.
+ * Shown as the answer, it reads as the agent's reply; it is a step instead.
+ */
+export function isSubagentText(update: unknown): boolean {
+  const u = update as { sessionUpdate?: string; _meta?: { kiro?: { agentSubtaskId?: unknown } } };
+  return u.sessionUpdate === "agent_message_chunk" && typeof u._meta?.kiro?.agentSubtaskId === "string";
+}
+
 /** Reads the latest usage out of the event log. The browser derives state; it never stores it. */
 export function latestUsage(events: KcEvent[]): SessionUsage | null {
   // Kiro sends metering only on the frame that ends a turn, and the context
