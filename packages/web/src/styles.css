@@ -718,6 +718,10 @@ kbd {
 .more-menu .separated::before { content: ""; position: absolute; left: 0; right: 0; top: -4px; height: var(--rule-w); background: var(--line); }
 .menu-check { display: inline-flex; width: 14px; color: var(--text); }
 .composer .more-menu { left: 0; right: auto; min-width: 300px; max-width: min(90vw, 520px); }
+/* The composer's other settings: it sits at the foot of the page, so the
+   panel opens upward, one picker to a line. */
+.composer .settings-panel { top: auto; bottom: calc(100% + 6px); min-width: 260px; gap: 2px; }
+.settings-panel .pick { justify-content: space-between; width: 100%; }
 
 /* The new chat: the box in the middle of the page until something is said,
    and the lamp under it saying whether the agent is up. */
