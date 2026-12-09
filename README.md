@@ -73,6 +73,7 @@ Adding another ACP agent is a config entry, not code. See
 - **Effort beside the model.** Where an agent has a reasoning-effort setting,
   it is a picker next to the model, even when the agent only offers it as a
   command (Kiro's `/effort`). Changing it never shows up as a chat message.
+  The agent's other settings sit behind **···** so the row stays one line.
 - **Switch agent mid-chat.** The next agent is handed the conversation so far.
 - **Schedules.** Run a saved prompt every hour, or daily at a set time.
 - **Rooms.** Two or more agents and you, talking in turns.

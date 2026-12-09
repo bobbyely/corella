@@ -132,7 +132,9 @@ So the composer's pickers are **data-driven**. We render whatever the agent
 advertises and send back `session/set_config_option` (falling back to
 `session/set_model` / `session/set_mode` for agents on the older API, which is
 what Kiro currently documents). One agent exposes models, another exposes
-reasoning level — same UI code, no per-agent branching.
+reasoning level — same UI code, no per-agent branching. The model and effort
+stay on the row; every other setting goes behind a ··· panel, because an agent
+that advertises many (Kiro sends seven) wrapped the row onto three lines.
 
 *Provider* is the exception: it is which binary to spawn, which is our config,
 not the protocol's.

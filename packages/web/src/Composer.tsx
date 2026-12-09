@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { keepNewChat, readNewChat, waitingStep, type PromptResult } from "./firstMessage.js";
 import type { CommandOption, ConfigOption, FileEntry, ProviderView, SessionSummary, SlashCommand } from "@corella/shared";
 import { fetchDirectory } from "./api.js";
@@ -238,6 +238,30 @@ export function Composer({
 
   const empty = !draft.trim() && images.length === 0;
 
+  const pickerGroups = session ? pickers(session) : null;
+  const renderPicker = (picker: Picker) =>
+    picker.kind === "option" ? (
+      <ConfigPicker
+        key={picker.option.id}
+        option={picker.option}
+        onChange={(value) => onSetConfigOption(picker.option.id, value)}
+      />
+    ) : (
+      <CommandPicker
+        key={picker.command.name}
+        command={picker.command}
+        options={commandOptions[`${picker.command.name}\u0000`]}
+        onOpen={() => requestCommandOptions(picker.command.name, "")}
+        onChoose={(value) => {
+          // Quietly: a setting, not something said. Remembered, so
+          // the next new chat on this agent starts with it too.
+          const command = `/${picker.command.name} ${value}`;
+          onQuietCommand(command);
+          if (session) onRememberOpening(session.providerId, command);
+        }}
+      />
+    );
+
   return (
     <div className="dock">
     <div className="composer">
@@ -362,30 +386,10 @@ export function Composer({
           ) : (
             session?.live && <ProviderPicker session={session} busy={busy} onSwitch={onSwitchProvider} />
           )}
-          {session &&
-            pickers(session).map((picker) =>
-              picker.kind === "option" ? (
-                <ConfigPicker
-                  key={picker.option.id}
-                  option={picker.option}
-                  onChange={(value) => onSetConfigOption(picker.option.id, value)}
-                />
-              ) : (
-                <CommandPicker
-                  key={picker.command.name}
-                  command={picker.command}
-                  options={commandOptions[`${picker.command.name}\u0000`]}
-                  onOpen={() => requestCommandOptions(picker.command.name, "")}
-                  onChoose={(value) => {
-                    // Quietly: a setting, not something said. Remembered, so
-                    // the next new chat on this agent starts with it too.
-                    const command = `/${picker.command.name} ${value}`;
-                    onQuietCommand(command);
-                    onRememberOpening(session.providerId, command);
-                  }}
-                />
-              ),
-            )}
+          {pickerGroups?.row.map(renderPicker)}
+          {pickerGroups && pickerGroups.more.length > 0 && (
+            <SettingsMenu>{pickerGroups.more.map(renderPicker)}</SettingsMenu>
+          )}
           {choice && <FolderPicker draft={choice} />}
         </div>
         <div className="composer-buttons">
@@ -534,8 +538,12 @@ function pickableCommands(session: SessionSummary): SlashCommand[] {
 
 type Picker = { kind: "option"; option: ConfigOption } | { kind: "command"; command: SlashCommand };
 
-/** The row's settings in reading order: the model, then effort, then the rest as advertised. */
-function pickers(session: SessionSummary): Picker[] {
+/**
+ * The model and effort stay on the row; the rest go behind the settings
+ * button, because an agent that advertises many (Kiro sends seven) wraps the
+ * row onto three lines and pushes the chat up. The rest keep the agent's order.
+ */
+function pickers(session: SessionSummary): { row: Picker[]; more: Picker[] } {
   const all: Picker[] = [
     ...session.configOptions.map((option) => ({ kind: "option" as const, option })),
     ...pickableCommands(session).map((command) => ({ kind: "command" as const, command })),
@@ -547,7 +555,61 @@ function pickers(session: SessionSummary): Picker[] {
         ? 1
         : 2;
   // Array sort is stable, so equal ranks keep the agent's own order.
-  return all.sort((a, b) => rank(a) - rank(b));
+  const sorted = all.sort((a, b) => rank(a) - rank(b));
+  return { row: sorted.filter((p) => rank(p) < 2), more: sorted.filter((p) => rank(p) === 2) };
+}
+
+/**
+ * The settings that are not on the row, in a panel above the button. A panel
+ * of the same pickers rather than MoreMenu's list of actions: each one is a
+ * select or a checkbox, and choosing a value leaves the panel open so several
+ * can be changed at once. A press outside or Escape closes it.
+ */
+function SettingsMenu({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!panel.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [open]);
+
+  return (
+    <div className="more">
+      <button
+        ref={button}
+        className="pick icon"
+        aria-label="More settings"
+        title="More settings"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Icon name="more" />
+      </button>
+      {open && (
+        <div
+          className="more-menu settings-panel"
+          role="group"
+          aria-label="More settings"
+          ref={panel}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            // Stops the app-wide Escape from also leaving the chat.
+            e.stopPropagation();
+            setOpen(false);
+            button.current?.focus();
+          }}
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /**
