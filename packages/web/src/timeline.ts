@@ -8,7 +8,7 @@ import type {
   PermissionOption,
   ProviderRef,
 } from "@corella/shared";
-import { isSlashCommand, updateCategory } from "@corella/shared";
+import { isSlashCommand, isSubagentText, updateCategory } from "@corella/shared";
 
 /**
  * Folds the event log into renderable rows.
@@ -25,6 +25,8 @@ export type Row =
   | { kind: "command"; seq: number; text: string }
   | { kind: "agent"; seq: number; text: string }
   | { kind: "thought"; seq: number; text: string }
+  /** What a subagent wrote back to the agent: a step, not the answer. */
+  | { kind: "subagent"; seq: number; text: string }
   | { kind: "tool"; seq: number; toolCallId: string; title: string; toolKind: string; status: string; details: unknown[] }
   | { kind: "permission"; seq: number; requestId: string; title: string; options: PermissionOption[]; answeredWith: string | null }
   | {
@@ -91,7 +93,7 @@ function groupWork(rows: Row[]): Row[] {
   };
 
   for (const row of rows) {
-    if (row.kind === "tool" || row.kind === "thought") run.push(row);
+    if (row.kind === "tool" || row.kind === "thought" || row.kind === "subagent") run.push(row);
     else {
       flush();
       out.push(row);
@@ -300,6 +302,14 @@ export function buildRows(all: KcEvent[]): Row[] {
           const last = rows.at(-1);
           if (last?.kind === "user") last.text += text;
           else rows.push({ kind: "user", seq: event.seq, text, attachments: [], files: [] });
+          break;
+        }
+
+        if (isSubagentText(u)) {
+          const last = rows.at(-1);
+          const text = u.content?.text ?? "";
+          if (last?.kind === "subagent") last.text += text;
+          else rows.push({ kind: "subagent", seq: event.seq, text });
           break;
         }
 
