@@ -6,6 +6,12 @@ All notable changes to Corella are written down here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Kiro chats run the folder's hooks.** Kiro loads a workspace's `.kiro/hooks`
+  only when the client asks for them; Corella now does. Folders without hooks,
+  and other agents, are unaffected.
+
 ### Security
 
 - **Error replies no longer carry stack traces.** An HTTP error's underlying
