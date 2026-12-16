@@ -6,6 +6,12 @@ All notable changes to Corella are written down here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Easier to read chats.** Your messages sit in a bubble on the right, like
+  other chat apps. Replies have slightly tighter lines and more space between
+  paragraphs, so each one reads as its own block.
+
 ### Security
 
 - **Error replies no longer carry stack traces.** An HTTP error's underlying
