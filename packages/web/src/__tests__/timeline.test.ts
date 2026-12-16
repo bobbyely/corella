@@ -30,6 +30,11 @@ describe("buildRows", () => {
     assert.deepEqual(agents.map((r) => r.kind === "agent" && r.interim), [true, false]);
   });
 
+  it("never quiets the turn's last text, even if tools ran after it", () => {
+    const rows = buildRows([ev({ type: "agent_text", text: "Only answer." } as never, 1), tool(2, "t1", "completed")]);
+    assert.equal(rows.find((r) => r.kind === "agent")?.kind === "agent" && rows.find((r) => r.kind === "agent")!.interim, false);
+  });
+
   it("keeps a subagent's report out of the answer", () => {
     const sub = (text: string, seq: number) =>
       ev(

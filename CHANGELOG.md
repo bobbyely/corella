@@ -14,7 +14,8 @@ All notable changes to Corella are written down here. The format follows
 - **The answer stands out.** Two or more tool steps in a row fold into one
   "Ran 3 tools" line, and what the agent says on the way ("I'll check the
   config…") is muted, so the reply it ends on is the brightest text. Tool
-  paths are muted too.
+  paths are muted too. A folded line says how many tools failed. The agent's
+  last words in a turn are never muted.
 
 ### Security
 

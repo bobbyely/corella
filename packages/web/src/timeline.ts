@@ -104,18 +104,21 @@ function groupWork(rows: Row[]): Row[] {
 }
 
 /**
- * Marks agent text that more work followed in the same turn ("I will check
- * the config…") as interim, so the page can quiet it and the answer stands out.
- * Walks backwards: any step after the text, before the next user message or
- * turn end, makes it interim. The text still streaming has nothing after it yet.
+ * Marks agent text that more work and more text followed in the same turn
+ * ("I will check the config…") as interim, so the page can quiet it and the
+ * answer stands out. The turn's last text is never interim, even if tools ran
+ * after it: it may be the only answer there is. Walks backwards to the last
+ * user message or turn end.
  */
 function markInterim(rows: Row[]): void {
-  let workAfter = false;
+  let textAfter = false;
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i]!;
-    if (row.kind === "user" || row.kind === "divider") workAfter = false;
-    else if (row.kind === "agent") row.interim = workAfter;
-    else if (row.kind === "tool" || row.kind === "thought" || row.kind === "subagent") workAfter = true;
+    if (row.kind === "user" || row.kind === "divider") textAfter = false;
+    else if (row.kind === "agent") {
+      row.interim = textAfter;
+      textAfter = true;
+    }
   }
 }
 
