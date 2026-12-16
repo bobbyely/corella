@@ -26,13 +26,46 @@ describe("buildRows", () => {
       tool(2, "t1", "completed"),
       ev({ type: "agent_text", text: "The answer." } as never, 3),
     ]);
-    const agents = rows.filter((r) => r.kind === "agent");
-    assert.deepEqual(agents.map((r) => r.kind === "agent" && r.interim), [true, false]);
+    // The words on the way fold in with the work; the answer stays out, bright.
+    const work = rows.find((r) => r.kind === "work");
+    assert.ok(work?.kind === "work" && work.children[0]?.kind === "agent" && work.children[0].interim);
+    const answer = rows.at(-1);
+    assert.ok(answer?.kind === "agent" && answer.text === "The answer." && !answer.interim);
+  });
+
+  it("folds a finished turn's working away, leaving the answer", () => {
+    const turn = [
+      ev({ type: "user_message", text: "Q" } as never, 1),
+      ev({ type: "agent_text", text: "I will check." } as never, 2),
+      tool(3, "t1", "completed"),
+      ev({ type: "agent_text", text: "The answer." } as never, 4),
+    ];
+    // Still running: the words on the way fold in as soon as work follows them.
+    assert.deepEqual(buildRows(turn).map((r) => r.kind), ["user", "work", "agent"]);
+    assert.deepEqual(buildRows(turn.slice(0, 3)).map((r) => r.kind), ["user", "work"]);
+    // Over: one work line, then the answer.
+    const done = buildRows([...turn, ev({ type: "turn_end" } as never, 5)]);
+    assert.deepEqual(done.map((r) => r.kind), ["user", "work", "agent", "divider"]);
+    const work = done[1]!;
+    assert.ok(work.kind === "work" && work.tools === 1 && work.messages === 1);
+    assert.ok(work.kind === "work" && !work.live, "a finished turn's work is not live");
+    const running = buildRows(turn.slice(0, 3)).at(-1)!;
+    assert.ok(running.kind === "work" && running.live, "the newest work in a running turn is live");
   });
 
   it("never quiets the turn's last text, even if tools ran after it", () => {
-    const rows = buildRows([ev({ type: "agent_text", text: "Only answer." } as never, 1), tool(2, "t1", "completed")]);
-    assert.equal(rows.find((r) => r.kind === "agent")?.kind === "agent" && rows.find((r) => r.kind === "agent")!.interim, false);
+    const rows = buildRows([
+      ev({ type: "agent_text", text: "Only answer." } as never, 1),
+      tool(2, "t1", "completed"),
+      ev({ type: "turn_end" } as never, 3),
+    ]);
+    const answer = rows[0]!;
+    assert.ok(answer.kind === "agent" && answer.text === "Only answer." && !answer.interim);
+  });
+
+  it("keeps notes such as an agent exiting in view", () => {
+    const rows = buildRows([ev({ type: "resumed" } as never, 1), ev({ type: "agent_exited", code: 1, signal: null } as never, 2)]);
+    assert.deepEqual(rows.map((r) => r.kind), ["note", "note"]);
   });
 
   it("keeps a subagent's report out of the answer", () => {
@@ -76,10 +109,12 @@ describe("buildRows", () => {
 
   it("folds a long run of tool calls but never across an answer", () => {
     const n = FOLD_AFTER + 1;
+    // A finished turn whose last text is "mid": it may be the only answer, so it stays out.
     const rows = buildRows([
       ...run(1, n),
       ev({ type: "agent_text", text: "mid" } as never, 100),
       ...run(101, n),
+      ev({ type: "turn_end" } as never, 200),
     ]);
     const groups = rows.filter((r) => r.kind === "work");
     assert.equal(groups.length, 2, "the answer between them must split the groups");

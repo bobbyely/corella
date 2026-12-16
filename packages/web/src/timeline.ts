@@ -54,8 +54,8 @@ export type Row =
       summary: string;
       error: string | null;
     }
-  /** Consecutive tool calls and thinking, folded into one collapsible run. */
-  | { kind: "work"; seq: number; children: Row[]; tools: number; thoughts: number; active: boolean }
+  /** Consecutive tool calls and thinking (and, once the turn is over, the words on the way), folded into one collapsible run. */
+  | { kind: "work"; seq: number; children: Row[]; tools: number; thoughts: number; messages: number; active: boolean; live: boolean }
   | { kind: "error"; seq: number; code: string; message: string; remediation?: string | undefined; cause?: string | undefined }
   | { kind: "divider"; seq: number };
 
@@ -67,10 +67,51 @@ export type Row =
 export const FOLD_AFTER = 1;
 
 /**
- * Folds runs of more than FOLD_AFTER consecutive tool calls and thoughts into
- * a single `work` row, leaving every step one click away.
+ * The rows of every turn that has ended. The turn still running is left out,
+ * so its words and steps stay in view while the agent works.
  */
-function groupWork(rows: Row[]): Row[] {
+function finishedTurns(rows: Row[]): Set<Row> {
+  const done = new Set<Row>();
+  let turn: Row[] = [];
+  for (const row of rows) {
+    if (row.kind === "user") turn = [];
+    if (row.kind === "divider") {
+      for (const r of turn) done.add(r);
+      turn = [];
+    } else turn.push(row);
+  }
+  return done;
+}
+
+/**
+ * True for a row that can fold into a run of work. Tool calls and thinking
+ * always can, and so can a question already answered, so it does not split
+ * a run in two, and so can the agent's words on the way. A question still
+ * waiting, a note (such as "Agent exited"), an error or the answer always
+ * stays in view.
+ */
+function foldable(row: Row): boolean {
+  switch (row.kind) {
+    case "tool":
+    case "thought":
+    case "subagent":
+      return true;
+    case "permission":
+      return row.answeredWith !== null;
+    case "elicitation":
+      return row.answer !== null;
+    case "agent":
+      return row.interim === true;
+    default:
+      return false;
+  }
+}
+
+/**
+ * Folds runs of more than FOLD_AFTER consecutive steps into a single `work`
+ * row, leaving every step one click away.
+ */
+function groupWork(rows: Row[], done: Set<Row>): Row[] {
   const out: Row[] = [];
   let run: Row[] = [];
 
@@ -86,6 +127,10 @@ function groupWork(rows: Row[]): Row[] {
         children: run,
         tools: tools.length,
         thoughts: run.filter((r) => r.kind === "thought").length,
+        messages: run.filter((r) => r.kind === "agent").length,
+        // The newest thing in a turn still running: it shows the latest action.
+        // Only the last row, so a turn that died without ending does not stay live.
+        live: !done.has(run[0]!) && run.includes(rows.at(-1)!),
         active: tools.some((r) => r.kind === "tool" && r.status !== "completed" && r.status !== "failed"),
       });
     }
@@ -93,7 +138,7 @@ function groupWork(rows: Row[]): Row[] {
   };
 
   for (const row of rows) {
-    if (row.kind === "tool" || row.kind === "thought" || row.kind === "subagent") run.push(row);
+    if (foldable(row)) run.push(row);
     else {
       flush();
       out.push(row);
@@ -104,21 +149,24 @@ function groupWork(rows: Row[]): Row[] {
 }
 
 /**
- * Marks agent text that more work and more text followed in the same turn
- * ("I will check the config…") as interim, so the page can quiet it and the
- * answer stands out. The turn's last text is never interim, even if tools ran
- * after it: it may be the only answer there is. Walks backwards to the last
- * user message or turn end.
+ * Marks the agent's words on the way ("I will check the config…") as interim,
+ * so they fold in with the work and the answer stands out, as in Claude's app.
+ * While a turn runs, text is interim as soon as more work follows it, so the
+ * page shows one line for the work, with its latest action. Once the turn is
+ * over, only text that more text followed is: the turn's last text may be the
+ * only answer there is, even if tools ran after it. Walks backwards to the
+ * last user message or turn end.
  */
-function markInterim(rows: Row[]): void {
+function markInterim(rows: Row[], done: Set<Row>): void {
   let textAfter = false;
+  let workAfter = false;
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i]!;
-    if (row.kind === "user" || row.kind === "divider") textAfter = false;
+    if (row.kind === "user" || row.kind === "divider") textAfter = workAfter = false;
     else if (row.kind === "agent") {
-      row.interim = textAfter;
+      row.interim = textAfter || (workAfter && !done.has(row));
       textAfter = true;
-    }
+    } else if (row.kind === "tool" || row.kind === "thought" || row.kind === "subagent") workAfter = true;
   }
 }
 
@@ -390,8 +438,9 @@ export function buildRows(all: KcEvent[]): Row[] {
       // turn_start drives the busy indicator, not the transcript.
     }
   }
-  markInterim(rows);
-  return groupWork(rows);
+  const done = finishedTurns(rows);
+  markInterim(rows, done);
+  return groupWork(rows, done);
 }
 
 /** Best-effort one-line summary of what a tool call actually did. */

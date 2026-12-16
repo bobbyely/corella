@@ -695,16 +695,17 @@ function WorkGroup({
   const parts = [
     row.tools > 0 ? `Ran ${row.tools} tool${row.tools === 1 ? "" : "s"}` : null,
     row.thoughts > 0 ? "thought" : null,
+    row.messages > 0 ? `${row.messages} message${row.messages === 1 ? "" : "s"}` : null,
   ].filter(Boolean);
   // The newest tool call is what the agent is doing; the reader can tell
   // whether it is worth opening without opening it.
-  const latest = row.active ? [...row.children].reverse().find((child) => child.kind === "tool") : undefined;
+  const latest = row.live || row.active ? [...row.children].reverse().find((child) => child.kind === "tool") : undefined;
   // Folding must not hide a failure: say so on the closed line.
   const failed = row.children.filter((child) => child.kind === "tool" && child.status === "failed").length;
 
   return (
     <details
-      className="work"
+      className={row.live ? "work live" : "work"}
       open={open}
       onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
     >
