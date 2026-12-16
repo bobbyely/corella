@@ -54,8 +54,18 @@ describe("buildRows", () => {
   });
 
   it("never quiets the turn's last text, even if tools ran after it", () => {
-    const rows = buildRows([ev({ type: "agent_text", text: "Only answer." } as never, 1), tool(2, "t1", "completed")]);
-    assert.equal(rows.find((r) => r.kind === "agent")?.kind === "agent" && rows.find((r) => r.kind === "agent")!.interim, false);
+    const rows = buildRows([
+      ev({ type: "agent_text", text: "Only answer." } as never, 1),
+      tool(2, "t1", "completed"),
+      ev({ type: "turn_end" } as never, 3),
+    ]);
+    const answer = rows[0]!;
+    assert.ok(answer.kind === "agent" && answer.text === "Only answer." && !answer.interim);
+  });
+
+  it("keeps notes such as an agent exiting in view", () => {
+    const rows = buildRows([ev({ type: "resumed" } as never, 1), ev({ type: "agent_exited", code: 1, signal: null } as never, 2)]);
+    assert.deepEqual(rows.map((r) => r.kind), ["note", "note"]);
   });
 
   it("keeps a subagent's report out of the answer", () => {

@@ -86,8 +86,9 @@ function finishedTurns(rows: Row[]): Set<Row> {
 /**
  * True for a row that can fold into a run of work. Tool calls and thinking
  * always can, and so can a question already answered, so it does not split
- * a run in two, and so can notes and the agent's words on the way. A
- * question still waiting, an error or the answer always stays in view.
+ * a run in two, and so can the agent's words on the way. A question still
+ * waiting, a note (such as "Agent exited"), an error or the answer always
+ * stays in view.
  */
 function foldable(row: Row): boolean {
   switch (row.kind) {
@@ -101,8 +102,6 @@ function foldable(row: Row): boolean {
       return row.answer !== null;
     case "agent":
       return row.interim === true;
-    case "note":
-      return true;
     default:
       return false;
   }
