@@ -802,6 +802,8 @@ button.link { padding: 0; border: none; background: none; color: var(--text); te
   line-height: 1.45;
 }
 .msg-agent { line-height: 1.45; }
+/* What the agent said on the way, before more work: quieter, so the answer it ends on stands out. */
+.msg-interim { color: var(--muted); }
 .msg-thought { font-style: italic; color: var(--muted); }
 .msg-note { font-size: var(--fs-md); color: var(--muted); line-height: 1.7; }
 .msg-error { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); background: var(--fail-bg); color: var(--text); box-shadow: inset 0 0 0 var(--rule-w) var(--cue); }
@@ -846,18 +848,18 @@ button.link { padding: 0; border: none; background: none; color: var(--text); te
 .work-mark { display: inline-flex; width: 15px; justify-content: center; color: var(--onair); }
 .work-mark .icon { color: var(--muted); transition: transform 0.12s; }
 .work[open] .work-mark .icon { transform: rotate(90deg); }
-.work-now { color: var(--text); font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.work-now { color: var(--muted); font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .work-children { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0 7px; padding-left: 16px; border-left: 1px solid var(--line); }
 
 /* ---------- tool calls: a single line, an edit opens to its diff ---------- */
 .tool { font-size: var(--fs-md); color: var(--muted); }
 .tool > summary { display: flex; align-items: center; gap: 9px; min-height: 1.5rem; cursor: pointer; list-style: none; min-width: 0; }
 .tool > summary::-webkit-details-marker { display: none; }
-.tool > summary:hover .tool-title { color: var(--text); }
+.tool > summary:hover :is(.tool-title, .tool-sub) { color: var(--text); }
 .tool-kind { display: inline-flex; width: 15px; justify-content: center; flex-shrink: 0; color: var(--muted); }
 .tool-in_progress .tool-kind, .tool-pending .tool-kind { color: var(--onair); }
 .tool-title { flex-shrink: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tool-sub { color: var(--text); font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.tool-sub { color: var(--muted); font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .tool-stat { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; white-space: nowrap; }
 .tool-failed .tool-title { color: var(--text); }
 .tool-failed-mark { color: var(--cue); font-weight: 600; }

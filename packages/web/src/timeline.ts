@@ -23,7 +23,8 @@ import { isSlashCommand, isSubagentText, updateCategory } from "@corella/shared"
 export type Row =
   | { kind: "user"; seq: number; text: string; attachments: Attachment[]; files: FileMention[] }
   | { kind: "command"; seq: number; text: string }
-  | { kind: "agent"; seq: number; text: string }
+  /** `interim`: the agent kept working after saying this, so it is narration, not the answer. */
+  | { kind: "agent"; seq: number; text: string; interim?: boolean }
   | { kind: "thought"; seq: number; text: string }
   /** What a subagent wrote back to the agent: a step, not the answer. */
   | { kind: "subagent"; seq: number; text: string }
@@ -59,12 +60,11 @@ export type Row =
   | { kind: "divider"; seq: number };
 
 /**
- * The longest run of steps shown one line each. Each step is a single line on
- * the running sheet with its own time, so a few in a row read fine; a longer
- * run folds into one `work` line, so a turn of thirty reads does not bury the
- * answer. Five is about a screen's glance; change it here if that proves wrong.
+ * The longest run of steps shown one line each. Any longer run folds into one
+ * `work` line ("Ran 3 tools"), as Claude's app does, so the agent's words are
+ * not broken up by a column of reads. A lone step is already one line.
  */
-export const FOLD_AFTER = 5;
+export const FOLD_AFTER = 1;
 
 /**
  * Folds runs of more than FOLD_AFTER consecutive tool calls and thoughts into
@@ -101,6 +101,25 @@ function groupWork(rows: Row[]): Row[] {
   }
   flush();
   return out;
+}
+
+/**
+ * Marks agent text that more work and more text followed in the same turn
+ * ("I will check the config…") as interim, so the page can quiet it and the
+ * answer stands out. The turn's last text is never interim, even if tools ran
+ * after it: it may be the only answer there is. Walks backwards to the last
+ * user message or turn end.
+ */
+function markInterim(rows: Row[]): void {
+  let textAfter = false;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const row = rows[i]!;
+    if (row.kind === "user" || row.kind === "divider") textAfter = false;
+    else if (row.kind === "agent") {
+      row.interim = textAfter;
+      textAfter = true;
+    }
+  }
 }
 
 /**
@@ -371,6 +390,7 @@ export function buildRows(all: KcEvent[]): Row[] {
       // turn_start drives the busy indicator, not the transcript.
     }
   }
+  markInterim(rows);
   return groupWork(rows);
 }
 

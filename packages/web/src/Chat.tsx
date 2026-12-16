@@ -616,7 +616,7 @@ const Message = memo(function Message({
     case "agent":
       // Plain text on the page, not a box: the agent's words are the content.
       return (
-        <div className="msg-agent">
+        <div className={row.interim ? "msg-agent msg-interim" : "msg-agent"}>
           <MarkdownBody>{row.text}</MarkdownBody>
         </div>
       );
@@ -699,6 +699,8 @@ function WorkGroup({
   // The newest tool call is what the agent is doing; the reader can tell
   // whether it is worth opening without opening it.
   const latest = row.active ? [...row.children].reverse().find((child) => child.kind === "tool") : undefined;
+  // Folding must not hide a failure: say so on the closed line.
+  const failed = row.children.filter((child) => child.kind === "tool" && child.status === "failed").length;
 
   return (
     <details
@@ -709,6 +711,7 @@ function WorkGroup({
       <summary>
         <span className="work-mark">{row.active ? <i className="lamp" /> : <Icon name="chevRight" size={14} />}</span>
         <span className="work-what">{parts.join(" · ") || "Work"}</span>
+        {failed > 0 && <span className="tool-failed-mark">{failed} failed</span>}
         {latest?.kind === "tool" && <code className="work-now">{latest.title}</code>}
       </summary>
       <div className="work-children">
