@@ -43,7 +43,7 @@ own machine.
 |---|---|---|
 | Mock agent | `node spike/mock-agent.mjs` | **Yes** — all seven rungs, every release. It is the test fixture. |
 | Claude Code | `claude-agent-acp` | **Yes** — full ladder, ACP v1, `loadSession`, image and embedded-context prompts, and Claude Code's `sessionCapabilities` (`list`, `fork`, `resume`, `close`). |
-| Kiro CLI | `kiro-cli acp` | **No** — Kiro is only on the work machine. Its dialect is the one open protocol question. |
+| Kiro CLI | `kiro-cli acp` | **No** — Kiro is only on the work machine. Its dialect is the one open protocol question. Workspace hooks (`.kiro/hooks`) load only because Corella opts in at `initialize` with `clientCapabilities._meta.kiro.hooks = { enabled: true, v2: true }`. Under Kiro's v3 engine, `kiro-cli acp` trusts the workspace unless started with `--workspace-trust untrusted` (a v3-only flag); a folder with no `.kiro/hooks` simply loads none. |
 | Gemini CLI | `gemini --acp` | **Partly** — the flag is confirmed to exist (`--experimental-acp` is deprecated in favour of it). No handshake has been run. |
 | Codex | `codex-acp` | **No** — the adapter package exists and is current; nothing beyond that has been checked. |
 

@@ -419,6 +419,10 @@ export class Session {
           // Marked experimental in the schema: if it is withdrawn, agents stop
           // sending and the row stops appearing. Nothing else depends on it.
           session: { compaction: {} },
+          // Kiro loads a workspace's `.kiro/hooks` only when the client opts
+          // in here; without it an ACP session runs with no hooks at all.
+          // Other agents ignore `_meta`.
+          _meta: { kiro: { hooks: { enabled: true, v2: true } } },
         },
         clientInfo,
       }),
