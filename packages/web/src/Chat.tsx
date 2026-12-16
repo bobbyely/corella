@@ -616,7 +616,7 @@ const Message = memo(function Message({
     case "agent":
       // Plain text on the page, not a box: the agent's words are the content.
       return (
-        <div className="msg-agent">
+        <div className={row.interim ? "msg-agent msg-interim" : "msg-agent"}>
           <MarkdownBody>{row.text}</MarkdownBody>
         </div>
       );

@@ -342,9 +342,10 @@ The visual system is "On Air" (approved comps and reasoning in
 - **State is a word and a shape, never colour alone.** Red (`--cue`) means one
   thing: you are needed, or something failed. Working has its own teal lamp.
 - **The running sheet's times are derived from the log** (`turnTimes` in
-  `timeline.ts`): each event's time since its turn began. A short run of tool
-  steps shows one line each with its time; more than `FOLD_AFTER` fold into one
-  line.
+  `timeline.ts`): each event's time since its turn began. A lone tool step
+  shows as one line with its time; two or more in a row fold into one line
+  ("Ran 3 tools"), as Claude's app does. What the agent says before more work
+  is muted, so the answer it ends on stands out.
 - **Narrow screens are one column** (below 860px: a phone, a tablet, a small
   window). The sidebar is a list that slides over the page, opened by the back
   key in each header; going anywhere closes it. The Changes and Files pane is a

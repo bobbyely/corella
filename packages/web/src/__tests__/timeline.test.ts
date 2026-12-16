@@ -20,6 +20,16 @@ describe("buildRows", () => {
     assert.equal(rows[0]!.kind === "agent" && rows[0]!.text, "PROBE_OK");
   });
 
+  it("quiets text the agent kept working after, not the answer it ends on", () => {
+    const rows = buildRows([
+      ev({ type: "agent_text", text: "I will check." } as never, 1),
+      tool(2, "t1", "completed"),
+      ev({ type: "agent_text", text: "The answer." } as never, 3),
+    ]);
+    const agents = rows.filter((r) => r.kind === "agent");
+    assert.deepEqual(agents.map((r) => r.kind === "agent" && r.interim), [true, false]);
+  });
+
   it("keeps a subagent's report out of the answer", () => {
     const sub = (text: string, seq: number) =>
       ev(
