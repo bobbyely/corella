@@ -849,6 +849,14 @@ button.link { padding: 0; border: none; background: none; color: var(--text); te
 .work-mark .icon { color: var(--muted); transition: transform 0.12s; }
 .work[open] .work-mark .icon { transform: rotate(90deg); }
 .work-now { color: var(--muted); font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* While the turn runs, the latest action shimmers, as in Claude's app: still going. */
+.work.live .work-now {
+  background: linear-gradient(90deg, var(--muted) 40%, var(--text) 50%, var(--muted) 60%) 0 0 / 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shimmer 2.4s linear infinite;
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .work.live .work-now { animation: none; color: var(--text); background: none; } }
 .work-children { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0 7px; padding-left: 16px; border-left: 1px solid var(--line); }
 
 /* ---------- tool calls: a single line, an edit opens to its diff ---------- */
@@ -883,7 +891,8 @@ del { color: var(--del-ink); text-decoration: none; font-weight: 600; }
 .ask { border-radius: var(--r-md); box-shadow: inset 0 0 0 var(--rule-w) var(--cue); background: var(--cue-tint); padding: 12px 16px 14px; }
 .ask-h { display: flex; align-items: center; gap: 8px; font: 600 var(--fs-2xs)/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cue); }
 .ask-q { margin: 10px 0 14px; }
-.ask-t { font-weight: 650; }
+.ask-t { font-weight: 650; overflow-wrap: anywhere; } /* a long command has no spaces to break at */
+.ask.answered .ask-t { min-width: 0; }
 .ask-b { display: flex; gap: 12px; flex-wrap: wrap; }
 .ask.answered { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; padding: 8px 14px; background: none; box-shadow: inset 0 0 0 1px var(--line); }
 .ask.answered .ask-t { font-weight: 500; }

@@ -8,6 +8,12 @@ All notable changes to Corella are written down here. The format follows
 
 ### Changed
 
+- **A turn folds as it goes.** The agent's words on the way and answered
+  questions fold in with the tool steps as soon as more work follows them, so
+  a turn reads as one line of work, showing its latest action, then the
+  answer. While the agent works, that line shows its latest action with a
+  shimmer. Open the line to see every step. Long commands in a question now
+  wrap inside their box.
 - **Easier to read chats.** Your messages sit in a bubble on the right, like
   other chat apps. Replies have slightly tighter lines and more space between
   paragraphs, so each one reads as its own block.
