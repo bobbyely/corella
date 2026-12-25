@@ -10,8 +10,8 @@
     "start": "node --no-warnings=ExperimentalWarning dist/index.js"
   },
   "dependencies": {
-    "@agentclientprotocol/sdk": "2.13.0",
+    "@agentclientprotocol/sdk": "2.15.0",
     "@corella/shared": "*",
-    "ws": "8.23.1"
+    "ws": "8.23.4"
   }
 }
